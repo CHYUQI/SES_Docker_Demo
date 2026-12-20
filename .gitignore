@@ -1,0 +1,16 @@
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# OS & editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs & build artifacts
+*.log
+backend/bin/
+backend/ses-server
+*.exe
