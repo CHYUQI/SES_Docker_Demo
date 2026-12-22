@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>邮件订阅与退订</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="public">
+    <h1>邮件订阅与退订</h1>
+    <p class="hint">无需登录，填写邮箱即可订阅指定主题；同一邮箱与主题重复提交不会产生重复记录。</p>
+
+    <form id="subscribe-form" class="form">
+      <label class="field">邮箱
+        <input name="email" type="email" required placeholder="you@example.com">
+      </label>
+      <label class="field">主题
+        <input name="topic" maxlength="64" placeholder="留空为 default">
+      </label>
+      <button type="submit" class="btn primary">订阅</button>
+    </form>
+
+    <h2 class="section-title">退订</h2>
+    <form id="unsubscribe-form" class="form">
+      <label class="field">退订 token
+        <input name="token" placeholder="订阅时返回的 32 位 token（优先使用）">
+      </label>
+      <label class="field">或按邮箱 + 主题退订
+        <input name="email" type="email" placeholder="you@example.com">
+      </label>
+      <label class="field">主题
+        <input name="topic" maxlength="64" placeholder="留空为 default">
+      </label>
+      <button type="submit" class="btn">退订</button>
+    </form>
+
+    <div id="public-result" class="result">填写后提交即可。</div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      function setResult(message, kind) {
+        var node = document.getElementById('public-result');
+        node.textContent = message;
+        node.className = 'result' + (kind ? ' ' + kind : '');
+      }
+
+      function post(path, payload) {
+        return fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          body: JSON.stringify(payload)
+        }).catch(function (err) {
+          throw new Error('网络请求失败：' + err.message);
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data = null;
+            if (text) {
+              try {
+                data = JSON.parse(text);
+              } catch (err) {
+                data = null;
+              }
+            }
+            if (!res.ok) {
+              throw new Error(data && data.error ? data.error : 'HTTP ' + res.status);
+            }
+            return data;
+          });
+        });
+      }
+
+      document.getElementById('subscribe-form').addEventListener('submit', function (event) {
+        event.preventDefault();
+        var form = event.target;
+        var payload = { email: form.elements.email.value.trim() };
+        var topic = form.elements.topic.value.trim().toLowerCase();
+        if (topic) {
+          payload.topic = topic;
+        }
+        post('/api/public/subscribe', payload).then(function (data) {
+          setResult('订阅成功：' + data.email + '（' + data.topic + '）。退订 token：' + data.token, 'ok');
+        }).catch(function (err) {
+          setResult('订阅失败：' + err.message, 'err');
+        });
+      });
+
+      document.getElementById('unsubscribe-form').addEventListener('submit', function (event) {
+        event.preventDefault();
+        var form = event.target;
+        var token = form.elements.token.value.trim();
+        var payload = {};
+        if (token) {
+          payload.token = token;
+        } else {
+          var email = form.elements.email.value.trim();
+          if (!email) {
+            setResult('请填写退订 token，或填写邮箱与主题。', 'err');
+            return;
+          }
+          payload.email = email;
+          payload.topic = form.elements.topic.value.trim().toLowerCase() || 'default';
+        }
+        post('/api/public/unsubscribe', payload).then(function () {
+          setResult('已退订，该邮箱将不再收到此主题的邮件。', 'ok');
+        }).catch(function (err) {
+          setResult('退订失败：' + err.message, 'err');
+        });
+      });
+    }());
+  </script>
+</body>
+</html>
