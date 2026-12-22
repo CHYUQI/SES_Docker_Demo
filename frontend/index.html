@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SES 邮件服务管理台</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>SES 邮件服务管理台</h1>
+    <div class="topbar-right">
+      <span id="health" class="health">探针检测中…</span>
+      <label class="inline">API Key
+        <input id="api-key" type="password" autocomplete="off" placeholder="服务端未配置时留空">
+      </label>
+      <a class="link" href="subscribe.html" target="_blank" rel="noopener">公开订阅页</a>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button type="button" data-tab="senders" class="active">发件箱</button>
+    <button type="button" data-tab="subscribers">订阅者</button>
+    <button type="button" data-tab="templates">模板</button>
+    <button type="button" data-tab="send">单发</button>
+    <button type="button" data-tab="broadcast">群发</button>
+    <button type="button" data-tab="emails">发送日志</button>
+    <button type="button" data-tab="stats">概览</button>
+  </nav>
+
+  <main>
+    <!-- 1. 发件箱 -->
+    <section id="tab-senders" class="panel">
+      <div class="panel-head">
+        <h2>已绑定发件邮箱</h2>
+        <button type="button" id="senders-refresh" class="btn small">刷新</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>邮箱</th>
+              <th>显示名</th>
+              <th>模式</th>
+              <th>SMTP</th>
+              <th>密码</th>
+              <th>默认</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="senders-tbody"></tbody>
+        </table>
+      </div>
+
+      <h2 class="section-title">绑定新发件邮箱</h2>
+      <form id="sender-form" class="form-grid">
+        <label class="field">发件邮箱
+          <input name="email" type="email" required placeholder="noreply@example.com">
+        </label>
+        <label class="field">显示名
+          <input name="display_name" maxlength="100" placeholder="可留空">
+        </label>
+        <label class="field">模式
+          <select name="mode">
+            <option value="mock">mock（不发信，仅记为 sent）</option>
+            <option value="smtp">smtp（真实投递）</option>
+          </select>
+        </label>
+        <label class="field">SMTP 主机
+          <input name="smtp_host" placeholder="smtp.qq.com">
+        </label>
+        <label class="field">SMTP 端口
+          <input name="smtp_port" type="number" min="1" max="65535" value="587">
+        </label>
+        <label class="field">SMTP 账号
+          <input name="smtp_user" autocomplete="off" placeholder="123456@qq.com">
+        </label>
+        <label class="field">SMTP 授权码
+          <input name="smtp_pass" type="password" autocomplete="new-password">
+        </label>
+        <label class="field check">
+          <input name="is_default" type="checkbox"> 设为默认发件箱
+        </label>
+        <div class="actions full">
+          <button type="submit" class="btn primary">绑定</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2. 订阅者 -->
+    <section id="tab-subscribers" class="panel" hidden>
+      <div class="panel-head">
+        <h2>订阅者</h2>
+        <button type="button" id="subscribers-refresh" class="btn small">刷新</button>
+      </div>
+      <form id="sub-filter" class="form-grid">
+        <label class="field">按主题筛选
+          <input name="topic" list="topic-options" placeholder="精确匹配，留空为全部">
+        </label>
+        <label class="field">状态
+          <select name="active">
+            <option value="">全部</option>
+            <option value="true">active=true</option>
+            <option value="false">active=false</option>
+          </select>
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn">查询</button>
+        </div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>邮箱</th>
+              <th>主题</th>
+              <th>状态</th>
+              <th>token</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="subscribers-tbody"></tbody>
+        </table>
+      </div>
+
+      <h2 class="section-title">新增订阅（调用公开订阅接口，幂等）</h2>
+      <form id="sub-add-form" class="form-grid">
+        <label class="field">邮箱
+          <input name="email" type="email" required placeholder="alice@example.com">
+        </label>
+        <label class="field">主题
+          <input name="topic" list="topic-options" placeholder="留空为 default">
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn primary">订阅</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. 模板 -->
+    <section id="tab-templates" class="panel" hidden>
+      <div class="panel-head">
+        <h2>邮件模板</h2>
+        <button type="button" id="templates-refresh" class="btn small">刷新</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>名称</th>
+              <th>主题</th>
+              <th>正文</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="templates-tbody"></tbody>
+        </table>
+      </div>
+
+      <h2 class="section-title">新建模板</h2>
+      <form id="template-form" class="form-grid">
+        <label class="field">名称
+          <input name="name" required maxlength="100" placeholder="verify">
+        </label>
+        <label class="field full">主题
+          <input name="subject" required maxlength="500" placeholder="验证码 {{code}}">
+        </label>
+        <label class="field full">正文
+          <textarea name="body" required rows="5" placeholder="<p>你好 {{name}}，验证码 {{code}}</p>"></textarea>
+        </label>
+        <div class="actions full">
+          <button type="submit" class="btn primary">创建</button>
+          <span class="hint">占位符写作 {{key}}，发送时由 vars 中同名键替换。</span>
+        </div>
+      </form>
+    </section>
+
+    <!-- 4. 单发 -->
+    <section id="tab-send" class="panel" hidden>
+      <h2>发送单封邮件</h2>
+      <form id="send-form" class="form-grid">
+        <label class="field">发件箱
+          <select name="sender_id" data-sender-select>
+            <option value="">默认发件箱</option>
+          </select>
+        </label>
+        <label class="field">模板
+          <select name="template_id" data-template-select>
+            <option value="">不使用模板</option>
+          </select>
+        </label>
+        <label class="field">收件人
+          <input name="to" type="email" required placeholder="alice@example.com">
+        </label>
+        <label class="field full">主题
+          <input name="subject" maxlength="500" placeholder="留空则使用模板渲染结果">
+        </label>
+        <label class="field full">正文
+          <textarea name="body" rows="6" placeholder="留空则使用模板渲染结果"></textarea>
+        </label>
+        <label class="field full">模板变量（JSON 对象）
+          <textarea name="vars" rows="3" placeholder='{"name": "Alice", "code": "123456"}'></textarea>
+        </label>
+        <div class="actions full">
+          <button type="submit" class="btn primary">发送</button>
+          <button type="button" class="btn" data-fill-template="send">填入模板内容</button>
+        </div>
+      </form>
+      <div id="send-result" class="result">尚未发送。</div>
+    </section>
+
+    <!-- 5. 群发 -->
+    <section id="tab-broadcast" class="panel" hidden>
+      <h2>按主题群发</h2>
+      <form id="broadcast-form" class="form-grid">
+        <label class="field">发件箱
+          <select name="sender_id" data-sender-select>
+            <option value="">默认发件箱</option>
+          </select>
+        </label>
+        <label class="field">模板
+          <select name="template_id" data-template-select>
+            <option value="">不使用模板</option>
+          </select>
+        </label>
+        <label class="field">主题（topic）
+          <input name="topic" list="topic-options" required placeholder="news，或 all 表示全部活跃订阅者">
+        </label>
+        <label class="field full">邮件主题
+          <input name="subject" maxlength="500" placeholder="留空则使用模板渲染结果">
+        </label>
+        <label class="field full">正文
+          <textarea name="body" rows="6" placeholder="留空则使用模板渲染结果"></textarea>
+        </label>
+        <label class="field full">模板变量（JSON 对象）
+          <textarea name="vars" rows="3" placeholder="{}"></textarea>
+        </label>
+        <div class="actions full">
+          <button type="submit" class="btn primary">群发</button>
+          <button type="button" class="btn" data-fill-template="broadcast">填入模板内容</button>
+        </div>
+      </form>
+      <div id="broadcast-result" class="result">尚未群发。</div>
+    </section>
+
+    <!-- 6. 发送日志 -->
+    <section id="tab-emails" class="panel" hidden>
+      <div class="panel-head">
+        <h2>发送日志</h2>
+        <button type="button" id="emails-refresh" class="btn small">刷新</button>
+      </div>
+      <form id="email-filter" class="form-grid">
+        <label class="field">状态
+          <select name="status">
+            <option value="">全部</option>
+            <option value="queued">queued（排队中）</option>
+            <option value="sent">sent（已发送）</option>
+            <option value="failed">failed（失败）</option>
+          </select>
+        </label>
+        <label class="field">每页条数
+          <select name="page_size">
+            <option value="20">20</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+        <div class="actions">
+          <button type="submit" class="btn">查询</button>
+        </div>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>发件人</th>
+              <th>收件人</th>
+              <th>主题</th>
+              <th>状态</th>
+              <th>处理节点</th>
+              <th>最近错误</th>
+              <th>创建时间</th>
+              <th>发送时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="emails-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <button type="button" id="emails-prev" class="btn small">上一页</button>
+        <span id="emails-pageinfo">第 1 / 1 页</span>
+        <button type="button" id="emails-next" class="btn small">下一页</button>
+      </div>
+    </section>
+
+    <!-- 7. 概览 -->
+    <section id="tab-stats" class="panel" hidden>
+      <div class="panel-head">
+        <h2>统计概览</h2>
+        <button type="button" id="stats-refresh" class="btn small">刷新</button>
+      </div>
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="hostline" id="stats-host">响应节点：—</div>
+    </section>
+  </main>
+
+  <datalist id="topic-options"></datalist>
+
+  <dialog id="detail-dialog">
+    <div class="dialog-head">
+      <h2>邮件详情</h2>
+      <button type="button" class="btn small" data-close-dialog>关闭</button>
+    </div>
+    <dl class="meta" id="detail-meta"></dl>
+    <div class="preview-label">正文预览（sandbox 隔离）</div>
+    <iframe id="detail-body" sandbox="" title="邮件正文预览"></iframe>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
