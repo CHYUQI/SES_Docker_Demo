@@ -29,7 +29,29 @@ The full architecture, database schema, NATS contract, and all 17 HTTP API endpo
 ├── frontend/                 # Nginx reverse proxy config, static admin & public subscription pages, Dockerfile
 ├── mq/                       # NATS JetStream contract checks and standalone integration tests
 ├── .github/workflows/        # GHCR multi-image Docker build workflow
+├── docker-compose.yml        # Local / single-host 4-container Compose setup
+├── docker-stack.yml          # Docker Swarm HA deployment (backend replicas: 2)
+├── .env.example              # Environment variable template
 └── SES_Architecture_and_API_Spec_v1.0.pdf
+```
+
+## Quick Start
+
+### Docker Compose
+
+```bash
+cp .env.example .env
+# Edit .env and set a strong POSTGRES_PASSWORD (and optional API_KEY)
+docker compose up -d --build
+```
+
+The admin console is available at `http://localhost:<FRONTEND_PORT>/` and the public subscription page at `http://localhost:<FRONTEND_PORT>/subscribe.html`.
+
+### Docker Swarm
+
+```bash
+set -a && source .env && set +a
+docker stack deploy -c docker-stack.yml ses
 ```
 
 ## Configuration
