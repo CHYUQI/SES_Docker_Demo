@@ -19,6 +19,9 @@ var (
 
 // NormalizeEmail trims, lowercases, and strictly validates an email address.
 func NormalizeEmail(raw string) (string, error) {
+	if strings.ContainsAny(raw, "\r\n") {
+		return "", errors.New("invalid email address")
+	}
 	email := strings.ToLower(strings.TrimSpace(raw))
 	if email == "" || len(email) > 255 {
 		return "", errors.New("invalid email address")
