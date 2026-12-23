@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/tls"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log"
@@ -124,7 +126,7 @@ func (m *DefaultMailer) sendSMTP(ctx context.Context, sender SenderAccount, job 
 		return fmt.Errorf("smtp data failed: %w", err)
 	}
 
-	msg := buildRFC5322Message(sender.DisplayName, fromAddr, toAddr, job.Subject, job.Body)
+	msg := buildRFC5322Message(job.EmailID, sender.DisplayName, fromAddr, toAddr, job.Subject, job.Body)
 	if _, err := w.Write(msg); err != nil {
 		_ = w.Close()
 		return fmt.Errorf("smtp write body failed: %w", err)
@@ -136,7 +138,22 @@ func (m *DefaultMailer) sendSMTP(ctx context.Context, sender SenderAccount, job 
 	return nil
 }
 
-func buildRFC5322Message(displayName, fromAddr, toAddr, subject, body string) []byte {
+func generateMessageID(emailID int64, fromAddr string) string {
+	domain := "localhost.localdomain"
+	if at := strings.LastIndex(fromAddr, "@"); at >= 0 && at+1 < len(fromAddr) {
+		if d := strings.TrimSpace(SanitizeHeader(fromAddr[at+1:])); d != "" {
+			domain = d
+		}
+	}
+	ts := time.Now().UTC().UnixNano()
+	b := make([]byte, 8)
+	if _, err := rand.Read(b); err != nil {
+		return fmt.Sprintf("<email-%d.%d@%s>", emailID, ts, domain)
+	}
+	return fmt.Sprintf("<email-%d.%d.%s@%s>", emailID, ts, hex.EncodeToString(b), domain)
+}
+
+func buildRFC5322Message(emailID int64, displayName, fromAddr, toAddr, subject, body string) []byte {
 	fromHeader := (&mail.Address{
 		Name:    SanitizeHeader(displayName),
 		Address: SanitizeHeader(fromAddr),
@@ -149,8 +166,12 @@ func buildRFC5322Message(displayName, fromAddr, toAddr, subject, body string) []
 	buf.WriteString("To: " + toHeader + "\r\n")
 	buf.WriteString("Subject: " + subjectHeader + "\r\n")
 	buf.WriteString("Date: " + time.Now().UTC().Format(time.RFC1123Z) + "\r\n")
+	buf.WriteString("Message-ID: " + generateMessageID(emailID, fromAddr) + "\r\n")
+	buf.WriteString("Auto-Submitted: auto-generated\r\n")
+	buf.WriteString("X-Auto-Response-Suppress: All\r\n")
 	buf.WriteString("MIME-Version: 1.0\r\n")
 	buf.WriteString("Content-Type: text/html; charset=\"UTF-8\"\r\n")
+	buf.WriteString("Content-Transfer-Encoding: 8bit\r\n")
 	buf.WriteString("\r\n")
 	buf.WriteString(body)
 	return buf.Bytes()
