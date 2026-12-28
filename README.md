@@ -96,6 +96,7 @@ docker stack deploy -c docker-stack.yml ses
 
 - `ghcr.io/chyuqi/ses-backend`
 - `ghcr.io/chyuqi/ses-frontend`
+- `ghcr.io/chyuqi/ses-mq`
 
 Pull requests run build verification without pushing images.
 

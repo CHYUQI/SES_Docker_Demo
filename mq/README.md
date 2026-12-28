@@ -2,7 +2,7 @@
 
 遵循 [SES-SPEC-v1.0.0-FROZEN](../SES_Architecture_and_API_Spec_v1.0.pdf) 第 2、3、5 节。服务名为 `mq`，后端通过 `NATS_URL=nats://mq:4222` 连接。监控探针为 `http://mq:8222/healthz`，持久卷为 `nats_data:/data`，端口仅在内部网络使用。
 
-[Dockerfile](Dockerfile) 继承 `nats:2-alpine`，设置 `-js -sd /data -m 8222` 和健康检查，方便独立测试。主项目仍按契约直接使用官方镜像。后端在启动时幂等创建和校验 `EMAILS` 流，多个副本共享 `ses-workers`。本目录不包含业务初始化脚本或部署配置。
+[Dockerfile](Dockerfile) 继承 `nats:2-alpine`，设置 `-js -sd /data -m 8222` 和健康检查，方便独立测试；CI 会将它发布为 `ghcr.io/chyuqi/ses-mq`。主项目部署仍按契约直接使用官方镜像。后端在启动时幂等创建和校验 `EMAILS` 流，多个副本共享 `ses-workers`。本目录不包含业务初始化脚本或部署配置。
 
 ## 离线测试
 
