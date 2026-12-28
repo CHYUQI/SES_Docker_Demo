@@ -28,6 +28,7 @@ The full architecture, database schema, NATS contract, and all 17 HTTP API endpo
 ├── backend/                  # Go + Gin API server, NATS JetStream worker, SMTP/mock mailer, Dockerfile
 ├── frontend/                 # Nginx reverse proxy config, static admin & public subscription pages, Dockerfile
 ├── mq/                       # NATS JetStream contract checks and standalone integration tests
+├── infra/                    # AWS CDK app for the ephemeral ECS Fargate demo
 ├── .github/workflows/        # GHCR multi-image Docker build workflow
 ├── docker-compose.yml        # Local / single-host 4-container Compose setup
 ├── docker-stack.yml          # Docker Swarm HA deployment (backend replicas: 2)
@@ -99,6 +100,10 @@ docker stack deploy -c docker-stack.yml ses
 - `ghcr.io/chyuqi/ses-mq`
 
 Pull requests run build verification without pushing images.
+
+## AWS ECS Demo
+
+The [`infra/`](infra/README.md) CDK app generates a single CloudFormation stack with one frontend, two backend tasks, one NATS MQ task, and one ephemeral PostgreSQL task on ECS Fargate. It uses Cloud Map for internal service discovery and does not provision EFS or RDS.
 
 ## License
 

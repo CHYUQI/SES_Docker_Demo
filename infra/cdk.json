@@ -1,0 +1,12 @@
+{
+  "app": "npx tsx bin/ses.ts",
+  "watch": {
+    "include": ["bin/**", "lib/**"],
+    "exclude": [
+      "README.md",
+      "cdk.out",
+      "node_modules"
+    ]
+  },
+  "context": {}
+}
